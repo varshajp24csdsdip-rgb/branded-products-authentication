@@ -1,0 +1,31 @@
+{% extends 'products/base.html' %}
+{% block title %}Verification result · TrueMark{% endblock %}
+{% block content %}
+<section class="result-page">
+  <a class="back-link" href="{% url 'home' %}">← Check another product</a>
+  <div class="result-card {% if is_genuine %}success{% else %}failure{% endif %}">
+    <div class="result-symbol">{% if is_genuine %}✓{% else %}!{% endif %}</div>
+    {% if is_genuine %}
+      <span class="eyebrow">AUTHENTICATION SUCCESSFUL</span>
+      <h1>This product is genuine</h1>
+      <p>The security identity matches the protected product record.</p>
+      <dl class="product-details">
+        <div><dt>Product</dt><dd>{{ product.name }}</dd></div>
+        <div><dt>Brand</dt><dd>{{ product.brand.name }}</dd></div>
+        <div><dt>Category</dt><dd>{{ product.category }}</dd></div>
+        <div><dt>Serial number</dt><dd>{{ product.serial_number }}</dd></div>
+        <div><dt>Batch</dt><dd>{{ product.batch_number }}</dd></div>
+        <div><dt>Manufactured</dt><dd>{{ product.manufactured_at|date:'d M Y' }}</dd></div>
+        <div><dt>Status</dt><dd>{{ product.get_status_display }}</dd></div>
+        <div><dt>Current owner</dt><dd>{{ product.current_owner.username }}</dd></div>
+      </dl>
+    {% else %}
+      <span class="eyebrow">VERIFICATION FAILED</span>
+      <h1>We could not authenticate this product</h1>
+      <p>The ID or security hash does not match a valid active record. Do not purchase or use the product until the seller confirms its origin.</p>
+      <a class="primary-link" href="{% url 'home' %}">Try again</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+

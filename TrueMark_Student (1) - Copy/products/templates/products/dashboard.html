@@ -1,0 +1,15 @@
+{% extends 'products/base.html' %}
+{% block title %}Dashboard · TrueMark{% endblock %}
+{% block content %}
+<section class="dashboard-wrap">
+  <div class="dashboard-head"><div><span class="eyebrow">{{ role|upper }} ACCOUNT</span><h1>Hello, {{ user.first_name|default:user.username }}</h1><p>Manage your products and monitor authentication activity.</p></div>
+  {% if can_manufacture %}<div class="head-actions"><a href="{% url 'brand-create' %}" class="secondary-link">Register brand</a><a href="{% url 'product-create' %}" class="primary-link compact">+ Add product</a></div>{% endif %}</div>
+  <div class="dashboard-stats"><article><span>Products owned</span><strong>{{ owned_count }}</strong></article><article><span>Brands managed</span><strong>{{ brand_count }}</strong></article><article><span>Verification scans</span><strong>{{ scan_count }}</strong></article></div>
+  <div class="panel">
+    <div class="panel-head"><div><h2>Your product records</h2><p>Products you own or manufacture.</p></div></div>
+    {% if products %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Brand</th><th>Serial number</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for product in products %}<tr><td><strong>{{ product.name }}</strong><small>{{ product.category }}</small></td><td>{{ product.brand.name }}</td><td><code>{{ product.serial_number }}</code></td><td>{{ product.current_owner.username }}</td><td><span class="status {{ product.status }}">{{ product.get_status_display }}</span></td><td><a href="{% url 'product-record' product.id %}">View →</a></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><div>◇</div><h3>No product records yet</h3><p>{% if can_manufacture %}Register a brand and create your first secure product identity.{% else %}Products transferred to your account will appear here.{% endif %}</p>{% if can_manufacture %}<a href="{% url 'brand-create' %}" class="primary-link compact">Get started</a>{% endif %}</div>{% endif %}
+  </div>
+</section>
+{% endblock %}

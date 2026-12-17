@@ -1,0 +1,15 @@
+{% extends 'products/base.html' %}
+{% block title %}Log in · TrueMark{% endblock %}
+{% block content %}
+<section class="auth-page"><div class="auth-card">
+  <span class="eyebrow">WELCOME BACK</span><h1>Log in to TrueMark</h1><p>Manage products, ownership, and secure identities.</p>
+  <form method="post" class="styled-form">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit">Log in <span>→</span></button>
+  </form>
+  <p class="auth-switch">New to TrueMark? <a href="{% url 'register' %}">Create an account</a></p>
+</div></section>
+{% endblock %}
+

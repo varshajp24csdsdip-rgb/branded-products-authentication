@@ -1,0 +1,150 @@
+{% extends 'products/base.html' %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">BLOCKCHAIN-READY PRODUCT SECURITY</span>
+    <h1>Know it’s genuine.<br><span>Every single time.</span></h1>
+    <p>Verify branded products instantly and view their trusted identity. One check protects customers, businesses, and the supply chain.</p>
+    <div class="trust-row">
+      <span>◆ Tamper-evident</span><span>● Instant results</span><span>■ Privacy focused</span>
+    </div>
+  </div>
+  <div class="verify-card">
+    <div class="card-icon">⌁</div>
+    <h2>Verify a product</h2>
+    <p>Enter the product ID and security hash printed with its QR code.</p>
+    <form id="verify-form">
+      <label for="product-id">Product ID</label>
+      <input id="product-id" name="product_id" placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000" required>
+      <label for="product-hash">Security hash</label>
+      <input id="product-hash" name="hash" placeholder="64-character authentication code" minlength="64" maxlength="64" required>
+      <button type="submit">Verify authenticity <span>→</span></button>
+      <p class="form-error" id="form-error" role="alert"></p>
+    </form>
+    <div class="scan-hint">
+      <span aria-hidden="true">▣</span>
+      <div><strong>Have a QR code?</strong><small>Use your camera or upload a QR image.</small></div>
+      <button type="button" id="open-scanner" class="scan-button">Scan QR</button>
+    </div>
+    <section id="qr-scanner" class="qr-scanner" hidden aria-label="QR code scanner">
+      <video id="qr-video" playsinline muted></video><canvas id="qr-canvas" hidden></canvas>
+      <p id="scanner-status" role="status">Starting camera…</p>
+      <div class="scanner-actions">
+        <label for="qr-file" class="file-button">Upload QR image</label>
+        <input id="qr-file" type="file" accept="image/*" capture="environment" hidden>
+        <button type="button" id="close-scanner" class="secondary-button">Close</button>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="stats" aria-label="System statistics">
+  <div><strong>{{ stats.products }}</strong><span>Products protected</span></div>
+  <div><strong>{{ stats.brands }}</strong><span>Registered brands</span></div>
+  <div><strong>{{ stats.verified }}</strong><span>Successful verifications</span></div>
+</section>
+
+<section class="steps" id="how-it-works">
+  <span class="eyebrow">SIMPLE AND SECURE</span>
+  <h2>Authenticity in three steps</h2>
+  <p class="section-lead">No specialist equipment or technical knowledge required.</p>
+  <div class="step-grid">
+    <article><span class="step-number">01</span><div class="step-icon">▦</div><h3>Find the identity</h3><p>Locate the QR code or product security information on the packaging.</p></article>
+    <article><span class="step-number">02</span><div class="step-icon">⌕</div><h3>Check the record</h3><p>Scan the code or enter its details. We compare it with the protected ledger.</p></article>
+    <article><span class="step-number">03</span><div class="step-icon">✓</div><h3>Get confirmation</h3><p>See the product’s authenticity, brand, ownership, and manufacturing details.</p></article>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+const scanner = document.getElementById('qr-scanner');
+const video = document.getElementById('qr-video');
+const canvas = document.getElementById('qr-canvas');
+const scannerStatus = document.getElementById('scanner-status');
+let cameraStream = null;
+let scanFrame = null;
+
+function useQrValue(value) {
+  try {
+    const url = new URL(value, window.location.origin);
+    const match = url.pathname.match(/^\/verify\/([0-9a-f-]{36})\/?$/i);
+    const hash = url.searchParams.get('hash') || '';
+    if (url.origin !== window.location.origin || !match || !/^[0-9a-f]{64}$/i.test(hash)) throw new Error();
+    stopScanner();
+    window.location.assign(url.href);
+    return true;
+  } catch (_) {
+    scannerStatus.textContent = 'This is not a valid TrueMark product QR code.';
+    return false;
+  }
+}
+
+function decode(source, width, height) {
+  if (typeof jsQR !== 'function') {
+    scannerStatus.textContent = 'QR decoder could not load. Check your connection and try again.';
+    return false;
+  }
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  canvas.width = width; canvas.height = height;
+  context.drawImage(source, 0, 0, width, height);
+  const image = context.getImageData(0, 0, width, height);
+  const result = jsQR(image.data, width, height, { inversionAttempts: 'attemptBoth' });
+  return result ? useQrValue(result.data) : false;
+}
+
+function scanVideo() {
+  if (video.readyState >= video.HAVE_CURRENT_DATA && decode(video, video.videoWidth, video.videoHeight)) return;
+  scanFrame = requestAnimationFrame(scanVideo);
+}
+
+function stopScanner() {
+  if (scanFrame) cancelAnimationFrame(scanFrame);
+  scanFrame = null;
+  if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+  cameraStream = null; video.srcObject = null;
+}
+
+document.getElementById('open-scanner').addEventListener('click', async function () {
+  scanner.hidden = false;
+  scannerStatus.textContent = 'Starting camera…';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    scannerStatus.textContent = 'Camera scanning is unavailable here. Upload a QR image instead.';
+    return;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    video.srcObject = cameraStream; await video.play();
+    scannerStatus.textContent = 'Point the camera at the product QR code.';
+    scanVideo();
+  } catch (_) {
+    scannerStatus.textContent = 'Camera permission was denied or unavailable. Upload a QR image instead.';
+  }
+});
+
+document.getElementById('close-scanner').addEventListener('click', function () { stopScanner(); scanner.hidden = true; });
+document.getElementById('qr-file').addEventListener('change', function () {
+  const file = this.files && this.files[0];
+  if (!file) return;
+  const image = new Image();
+  image.onload = function () {
+    if (!decode(image, image.naturalWidth, image.naturalHeight)) scannerStatus.textContent = 'No QR code found. Try a clearer photo.';
+    URL.revokeObjectURL(image.src);
+  };
+  image.onerror = function () { scannerStatus.textContent = 'That image could not be read.'; };
+  image.src = URL.createObjectURL(file);
+});
+window.addEventListener('pagehide', stopScanner);
+
+document.getElementById('verify-form').addEventListener('submit', function (event) {
+  event.preventDefault();
+  const id = document.getElementById('product-id').value.trim();
+  const hash = document.getElementById('product-hash').value.trim();
+  const error = document.getElementById('form-error');
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(id)) { error.textContent = 'Please enter a valid product ID.'; return; }
+  if (!/^[0-9a-f]{64}$/i.test(hash)) { error.textContent = 'Please enter a valid 64-character security hash.'; return; }
+  window.location.href = '/verify/' + encodeURIComponent(id) + '/?hash=' + encodeURIComponent(hash);
+});
+</script>
+{% endblock %}
